@@ -34,7 +34,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from encoding import moves_to_tensors, state_to_planes
+from blokus.core.encoding import moves_to_tensors, state_to_planes
 
 
 class Node:

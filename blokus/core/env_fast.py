@@ -25,7 +25,7 @@ from __future__ import annotations
 import random
 from typing import List, Optional, Set, Tuple
 
-from env_blokus_duo import unique_orientations, normalize
+from blokus.core.env_blokus_duo import unique_orientations, normalize
 
 Coord = Tuple[int, int]
 
@@ -282,7 +282,7 @@ class BlokusDuoEnvFast:
 # ------------------------------- parity test ------------------------------ #
 def _test_parity_with_reference(n_games: int = 5, seed: int = 7) -> None:
     """Random self-play must produce identical legal-move sets and scores."""
-    from env_blokus_duo import BlokusDuoEnv
+    from blokus.core.env_blokus_duo import BlokusDuoEnv
 
     rng = random.Random(seed)
     for g in range(n_games):

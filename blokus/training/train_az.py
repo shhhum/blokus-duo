@@ -32,16 +32,16 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from agents.greedy_bot import GreedyLargestBot
-from agents.pv_bot import PVBot
-from agents.random_bot import RandomBot
-from algos.mcts import MCTS, pick_action, policy_target
-from benchmarks import evaluate
-from elo import elo_summary, tournament_elo
-from encoding import MAX_CELLS, PLANE_COUNT, moves_to_tensors, state_to_planes
-from env_fast import BlokusDuoEnvFast as BlokusDuoEnv
-from metrics import MetricsLogger
-from nets import NetConfig, PolicyValueNet
+from blokus.agents.greedy_bot import GreedyLargestBot
+from blokus.agents.pv_bot import PVBot
+from blokus.agents.random_bot import RandomBot
+from blokus.search.mcts import MCTS, pick_action, policy_target
+from blokus.evaluation.benchmarks import evaluate
+from blokus.evaluation.elo import elo_summary, tournament_elo
+from blokus.core.encoding import MAX_CELLS, PLANE_COUNT, moves_to_tensors, state_to_planes
+from blokus.core.env_fast import BlokusDuoEnvFast as BlokusDuoEnv
+from blokus.evaluation.metrics import MetricsLogger
+from blokus.nn.nets import NetConfig, PolicyValueNet
 
 
 def pick_device(name: str) -> str:

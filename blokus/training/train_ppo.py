@@ -32,15 +32,15 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import torch
 
-from agents.greedy_bot import GreedyLargestBot
-from agents.pv_bot import PVBot
-from agents.random_bot import RandomBot
-from algos.ppo import PPOTrainer, RolloutStep, Trajectory
-from benchmarks import evaluate
-from encoding import moves_to_tensors, state_to_planes
-from env_fast import BlokusDuoEnvFast as BlokusDuoEnv
-from metrics import MetricsLogger, mode_collapse_score
-from nets import NetConfig, PolicyValueNet
+from blokus.agents.greedy_bot import GreedyLargestBot
+from blokus.agents.pv_bot import PVBot
+from blokus.agents.random_bot import RandomBot
+from blokus.training.ppo import PPOTrainer, RolloutStep, Trajectory
+from blokus.evaluation.benchmarks import evaluate
+from blokus.core.encoding import moves_to_tensors, state_to_planes
+from blokus.core.env_fast import BlokusDuoEnvFast as BlokusDuoEnv
+from blokus.evaluation.metrics import MetricsLogger, mode_collapse_score
+from blokus.nn.nets import NetConfig, PolicyValueNet
 
 
 PIECE_SIZES = [1, 2, 3, 3, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5]

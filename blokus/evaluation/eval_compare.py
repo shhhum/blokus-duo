@@ -17,17 +17,17 @@ from typing import Any, Dict, List, Tuple
 
 import torch
 
-from agents.greedy_bot import GreedyLargestBot
-from agents.policy_bot import PolicyBot
-from agents.pv_bot import PVBot
-from agents.random_bot import RandomBot
-from algos.mcts import MCTS
-from benchmarks import evaluate
-from elo import elo_summary, tournament_elo
+from blokus.agents.greedy_bot import GreedyLargestBot
+from blokus.agents.policy_bot import PolicyBot
+from blokus.agents.pv_bot import PVBot
+from blokus.agents.random_bot import RandomBot
+from blokus.search.mcts import MCTS
+from blokus.evaluation.benchmarks import evaluate
+from blokus.evaluation.elo import elo_summary, tournament_elo
 
 
 def load_phase_a(path: str):
-    from agent_reinforce import PolicyNet
+    from blokus.nn.agent_reinforce import PolicyNet
     net = PolicyNet()
     ckpt = torch.load(path, map_location="cpu")
     state = ckpt["policy_state"] if isinstance(ckpt, dict) and "policy_state" in ckpt else ckpt
@@ -37,7 +37,7 @@ def load_phase_a(path: str):
 
 
 def load_phase_pv(path: str, n_blocks: int, channels: int):
-    from nets import NetConfig, PolicyValueNet
+    from blokus.nn.nets import NetConfig, PolicyValueNet
     net = PolicyValueNet(NetConfig(n_blocks=n_blocks, channels=channels))
     ckpt = torch.load(path, map_location="cpu")
     state = ckpt["policy_state"] if isinstance(ckpt, dict) and "policy_state" in ckpt else ckpt

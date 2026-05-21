@@ -5,15 +5,15 @@ doesn't bias results). Returns aggregate win/draw/loss, mean score diff, and
 mean total score.
 
 Usage:
-    from benchmarks import evaluate
-    from agents.random_bot import RandomBot
+    from blokus.evaluation.benchmarks import evaluate
+    from blokus.agents.random_bot import RandomBot
     res = evaluate(my_bot, RandomBot(), n_games=20)
 """
 
 from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
-from env_fast import BlokusDuoEnvFast as BlokusDuoEnv
+from blokus.core.env_fast import BlokusDuoEnvFast as BlokusDuoEnv
 
 
 @dataclass

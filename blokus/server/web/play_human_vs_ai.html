@@ -776,7 +776,8 @@ function endGame(){
 /* ---------- opponent picker ---------- */
 function strengthAvatar(e){
   return e.kind==='random'?'🎲':e.kind==='greedy'?'🐜':
-    e.group.includes('Phase A')?'🌱':e.group.includes('Phase B')?'⚡':
+    e.kind==='search'?'♟️':
+    e.kind==='phaseA'?'🌱':e.kind==='phaseB'?'⚡':
     e.kind==='phaseC_mcts'?'🧠':'🔮';
 }
 function pips(tier){let s='';for(let i=0;i<5;i++)s+=`<i class="${i<tier?'on':''}"></i>`;return s;}

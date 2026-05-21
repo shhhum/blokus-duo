@@ -43,7 +43,7 @@ class PolicyBot:
         return np.array([own, opp, turnp], dtype=np.float32)
 
     def choose(self, env: Any, player: int, legal: List[Tuple]) -> Optional[Tuple]:
-        from agent_reinforce import build_move_features
+        from blokus.nn.agent_reinforce import build_move_features
         if not legal:
             return None
         planes = self._planes_for(env, player)

@@ -27,13 +27,13 @@ from typing import Any, Dict, List, Tuple
 import numpy as np
 import torch
 
-from env_fast import BlokusDuoEnvFast as BlokusDuoEnv
-from agent_reinforce import REINFORCE, Step, select_action
-from agents.policy_bot import PolicyBot
-from agents.random_bot import RandomBot
-from agents.greedy_bot import GreedyLargestBot
-from benchmarks import evaluate
-from metrics import MetricsLogger, mode_collapse_score
+from blokus.core.env_fast import BlokusDuoEnvFast as BlokusDuoEnv
+from blokus.nn.agent_reinforce import REINFORCE, Step, select_action
+from blokus.agents.policy_bot import PolicyBot
+from blokus.agents.random_bot import RandomBot
+from blokus.agents.greedy_bot import GreedyLargestBot
+from blokus.evaluation.benchmarks import evaluate
+from blokus.evaluation.metrics import MetricsLogger, mode_collapse_score
 
 
 PIECE_SIZES = [1, 2, 3, 3, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5]

@@ -19,8 +19,8 @@ import torch
 import torch.nn.functional as F
 import torch.optim as optim
 
-from encoding import MAX_CELLS, PLANE_COUNT
-from nets import PolicyValueNet
+from blokus.core.encoding import MAX_CELLS, PLANE_COUNT
+from blokus.nn.nets import PolicyValueNet
 
 
 @dataclass

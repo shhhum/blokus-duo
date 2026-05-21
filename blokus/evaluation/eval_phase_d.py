@@ -1,22 +1,23 @@
 """Phase D verification — does the alpha-beta difficulty ladder hold up?
 
-    python eval_phase_d.py smoke   # quick: one game + per-preset move timing
-    python eval_phase_d.py full    # benchmarks + round-robin Elo (slow)
+    python -m blokus.evaluation.eval_phase_d smoke   # one game + move timing
+    python -m blokus.evaluation.eval_phase_d ladder  # Elo + Grandmaster checks
+    python -m blokus.evaluation.eval_phase_d full    # full benchmark suite
 
 Run with the server venv so numpy is available:
 
-    .venv-server/bin/python -u eval_phase_d.py smoke
+    .venv-server/bin/python -u -m blokus.evaluation.eval_phase_d smoke
 """
 
 import sys
 import time
 
-from agents.alphabeta_bot import AlphaBetaBot
-from agents.greedy_bot import GreedyLargestBot
-from agents.random_bot import RandomBot
-from benchmarks import evaluate
-from elo import elo_summary, tournament_elo
-from env_fast import BlokusDuoEnvFast
+from blokus.agents.alphabeta_bot import AlphaBetaBot
+from blokus.agents.greedy_bot import GreedyLargestBot
+from blokus.agents.random_bot import RandomBot
+from blokus.evaluation.benchmarks import evaluate
+from blokus.evaluation.elo import elo_summary, tournament_elo
+from blokus.core.env_fast import BlokusDuoEnvFast
 
 
 def _timed_game(bot0, bot1, seed=12345):

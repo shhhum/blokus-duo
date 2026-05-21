@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Tuple
 
-from benchmarks import _play_game
+from blokus.evaluation.benchmarks import _play_game
 
 
 @dataclass

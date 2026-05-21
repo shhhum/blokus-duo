@@ -1,28 +1,60 @@
-Blokus Duo RL 14x14 — includes env_blokus_duo.py, agent_reinforce.py, train.py, sample_game_14x14.json, and HTML viewers.
+# Blokus Duo
 
-## Play against your trained AI
+A 14×14 Blokus Duo engine with a ladder of AI opponents — a classical
+alpha-beta search engine and three generations of reinforcement-learning
+agents — plus a browser game for playing against them.
 
-A polished browser game where you play Blokus Duo against the **actual trained
-checkpoints** (Phase A · REINFORCE, Phase B · PPO, Phase C · AlphaZero) plus the
-heuristic `random` / `greedy` opponents.
+## Layout
+
+```
+blokus/
+  core/        game engine — rules, board, state encoding
+  agents/      playable bots (the choose() interface)
+  search/      alpha-beta and MCTS
+  nn/          policy and policy-value networks
+  training/    REINFORCE, PPO, and AlphaZero pipelines
+  evaluation/  benchmarks, Elo tournaments, metrics
+  server/      the human-vs-AI web app (+ web/ UI)
+data/          a sample game record
+tools/         standalone piece-shape viewer
+runs/          training output — reinforce/, ppo/, alphazero/
+```
+
+## Play against the AI
 
 ```bash
 ./play.sh
 ```
 
-That builds an isolated `.venv-server` (reuses the system torch, pins
-`numpy<2` so torch 2.0.1's numpy bridge works), starts a tiny local inference
-server (`serve.py`), and opens the game in your browser at
-<http://127.0.0.1:8000/>.
+Builds an isolated `.venv-server` (reuses system torch, pins `numpy<2`), starts
+the local server, and opens the game at <http://127.0.0.1:8000/>.
 
-- **`serve.py`** — stdlib-only HTTP server. It reuses the *exact* training code
-  (`env_blokus_duo`, `encoding`, `nets`, `algos.mcts`, `agents/`), so every
-  model plays precisely as it was trained. The browser posts the board state;
-  the server reconstructs an env, runs the chosen model, and returns the move.
-- **`play_human_vs_ai.html`** — the UI: live ghost preview, legal-landing-spot
-  highlights, animated turn/score, an opponent picker grouped by training
-  phase with a search-depth control for AlphaZero MCTS, and a game-over recap.
+Opponents are ranked by **measured** strength — the tier reflects benchmarked
+results, not which algorithm produced the bot:
 
-Pick the opponent from the **⚔️ Opponent** panel. AlphaZero offers a fast
-"⚡ policy" mode (one forward pass) and a "🧠 deep search" mode (full MCTS at
-inference — strongest, but the opening move can take ~15-25s at high depth).
+| Tier | Opponent | What it is |
+|:----:|----------|------------|
+| ★★★★★ | Grandmaster | Iterative-deepening alpha-beta; solves the endgame exactly |
+| ★★★★ | Strategist | 3-ply alpha-beta with a positional evaluation |
+| ★★★ | Apprentice · REINFORCE | 2-ply search · Phase A policy net |
+| ★★ | Greedy · PPO · AlphaZero | Largest-piece heuristic · Phase B / C nets |
+| ★ | Random | Any legal move |
+
+The Phase D search ladder (Apprentice / Strategist / Grandmaster) is a single
+engine — difficulty is pure configuration, no training involved. See
+[`blokus/agents/alphabeta_bot.py`](blokus/agents/alphabeta_bot.py) and the
+opponent catalog in [`blokus/server/catalog.py`](blokus/server/catalog.py).
+
+## Training & evaluation
+
+Run with a Python that has `torch` and `numpy<2` (e.g. `.venv-server/bin/python`
+once `play.sh` has built it):
+
+```bash
+python -m blokus.training.train        # Phase A · REINFORCE
+python -m blokus.training.train_ppo    # Phase B · PPO
+python -m blokus.training.train_az     # Phase C · AlphaZero
+
+python -m blokus.evaluation.eval_phase_d ladder   # Phase D Elo ladder
+python -m blokus.evaluation.eval_compare          # cross-phase comparison
+```

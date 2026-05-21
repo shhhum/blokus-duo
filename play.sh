@@ -38,4 +38,4 @@ if ! "$VENV/bin/python" -c 'import warnings;warnings.filterwarnings("ignore");im
   exit 1
 fi
 
-exec "$VENV/bin/python" serve.py
+exec "$VENV/bin/python" -m blokus.server.serve

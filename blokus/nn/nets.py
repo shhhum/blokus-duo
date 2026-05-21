@@ -32,7 +32,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from encoding import MAX_CELLS, MAX_ORIENTATIONS, PLANE_COUNT, TOTAL_PIECES
+from blokus.core.encoding import MAX_CELLS, MAX_ORIENTATIONS, PLANE_COUNT, TOTAL_PIECES
 
 
 @dataclass

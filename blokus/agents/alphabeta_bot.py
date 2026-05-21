@@ -13,8 +13,8 @@ import math
 import random
 from typing import Any, Dict, List, Optional, Tuple
 
-from algos.alphabeta import DEFAULT_WEIGHTS, search
-from env_fast import BlokusDuoEnvFast
+from blokus.search.alphabeta import DEFAULT_WEIGHTS, search
+from blokus.core.env_fast import BlokusDuoEnvFast
 
 
 # Difficulty ladder. Each preset is a kwargs bundle for the engine. Tune
