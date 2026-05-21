@@ -1,0 +1,258 @@
+
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Blokus Duo Viewer — Shape Inventories</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 18px; display: grid; gap: 18px; grid-template-columns: 420px 1fr; }
+    .panel { border:1px solid #ddd; border-radius:10px; padding:10px; }
+    .row { margin: 8px 0; }
+    #board { display: grid; grid-template-columns: repeat(14, 28px); grid-template-rows: repeat(14, 28px); gap: 2px; }
+    .cell { width: 28px; height: 28px; background:#eee; position:relative; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; }
+    .p0 { background:#4CAF50; color:#fff; }
+    .p1 { background:#2196F3; color:#fff; }
+    .last::after { content:""; position:absolute; inset:0; outline:2px solid #ffcc00; border-radius:3px; box-shadow:0 0 6px #ffcc00; }
+    .inv { display:flex; flex-wrap:wrap; gap:8px; }
+    .mini { width:84px; height:84px; border:1px dashed #ccc; border-radius:8px; position:relative; }
+    .mini svg { width:100%; height:100%; }
+    .mini .label { position:absolute; left:6px; top:4px; font-size:10px; color:#555; }
+    .used { opacity: 0.25; }
+    .legend { font-size:12px; color:#666; margin-bottom:6px; }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <div class="legend">Slider scrubs the game; inventories show <b>actual shapes</b>. Used pieces are faded.</div>
+    <div class="row">
+      <label>Open replay JSON:</label>
+      <input type="file" id="fileInput" accept=".json">
+    </div>
+    <div class="row">
+      <label>Step:</label>
+      <input type="range" id="slider" min="0" max="0" value="0" step="1" style="width:300px;">
+      <span id="stepLabel">0</span>
+    </div>
+    <div class="row" id="scores">Scores — A: <span id="sa">0</span> | B: <span id="sb">0</span></div>
+    <div class="row" id="action"></div>
+    <div class="panel">
+      <h3>Player A — Pieces</h3>
+      <div id="invA" class="inv"></div>
+    </div>
+    <div class="panel">
+      <h3>Player B — Pieces</h3>
+      <div id="invB" class="inv"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div id="board"></div>
+  </div>
+
+  <script>
+  
+const PIECES = [
+  {name:"Mono", cells:[[0,0]]},
+  {name:"Domino", cells:[[0,0],[1,0]]},
+  {name:"L3", cells:[[0,0],[0,1],[1,0]]},
+  {name:"I3", cells:[[0,0],[1,0],[2,0]]},
+  {name:"I4", cells:[[0,0],[1,0],[2,0],[3,0]]},
+  {name:"O4", cells:[[0,0],[1,0],[0,1],[1,1]]},
+  {name:"L4", cells:[[0,0],[0,1],[0,2],[1,0]]},
+  {name:"T4", cells:[[0,0],[1,0],[2,0],[1,1]]},
+  {name:"S4", cells:[[1,0],[2,0],[0,1],[1,1]]},
+  {name:"F",  cells:[[1,0],[0,1],[1,1],[2,1],[0,2]]},
+  {name:"I5", cells:[[0,0],[1,0],[2,0],[3,0],[4,0]]},
+  {name:"L5", cells:[[0,0],[0,1],[0,2],[0,3],[1,0]]},
+  {name:"P",  cells:[[0,0],[1,0],[0,1],[1,1],[0,2]]},
+  {name:"N",  cells:[[1,0],[2,0],[0,1],[1,1],[3,0]]},
+  {name:"T5", cells:[[0,0],[1,0],[2,0],[1,1],[1,2]]},
+  {name:"U",  cells:[[0,0],[2,0],[0,1],[1,1],[2,1]]},
+  {name:"V",  cells:[[0,0],[0,1],[0,2],[1,2],[2,2]]},
+  {name:"W",  cells:[[0,0],[1,1],[2,2],[1,0],[2,1]]},
+  {name:"X",  cells:[[1,0],[0,1],[1,1],[2,1],[1,2]]},
+  {name:"Y",  cells:[[0,0],[1,0],[2,0],[3,0],[1,1]]},
+  {name:"Z",  cells:[[2,0],[0,1],[1,1],[2,1],[0,2]]},
+];
+
+function normalize(cells){
+  const minx = Math.min(...cells.map(c=>c[0]));
+  const miny = Math.min(...cells.map(c=>c[1]));
+  const out = cells.map(([x,y])=>[x-minx,y-miny]).sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+  return out;
+}
+function rot90(cells){ return cells.map(([x,y])=>[-y,x]); }
+function reflX(cells){ return cells.map(([x,y])=>[-x,y]); }
+function uniqueOrientations(cells){
+  const variants=[]; let s=cells;
+  for(let k=0;k<4;k++){ s=rot90(s); variants.push(normalize(s)); variants.push(normalize(reflX(s))); }
+  const seen=new Set(), uniq=[];
+  for(const v of variants){ const key=JSON.stringify(v); if(!seen.has(key)){ seen.add(key); uniq.push(v); } }
+  return uniq;
+}
+const SIZE=14;
+const START={0:[5,5],1:[SIZE-1-5,SIZE-1-5]};
+function inBounds(x,y){ return x>=0 && y>=0 && x<SIZE && y<SIZE; }
+function edgeNeighbors(x,y){ return [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]; }
+function cornerNeighbors(x,y){ return [[x-1,y-1],[x+1,y-1],[x-1,y+1],[x+1,y+1]]; }
+function legalMoves(board, remainingSet, player){
+  const firstMove = (remainingSet.size===PIECES.length);
+  const start = START[player];
+  const moves=[];
+  for(const pid of remainingSet){
+    const orients=uniqueOrientations(PIECES[pid].cells);
+    orients.forEach((oshape,oid)=>{
+      const maxx=Math.max(...oshape.map(c=>c[0]));
+      const maxy=Math.max(...oshape.map(c=>c[1]));
+      for(let x=0;x<=SIZE-1-maxx;x++){
+        for(let y=0;y<=SIZE-1-maxy;y++){
+          const cells=oshape.map(([cx,cy])=>[cx+x,cy+y]);
+          if(cells.some(([cx,cy])=>board[cy][cx]!==0)) continue;
+          if(firstMove && !cells.some(([cx,cy])=>cx===start[0] && cy===start[1])) continue;
+          let edgeBad=false, cornerOK=false;
+          for(const [cx,cy] of cells){
+            for(const [nx,ny] of edgeNeighbors(cx,cy)){ if(inBounds(nx,ny) && board[ny][nx]===(player+1)){ edgeBad=true; break; } }
+            if(edgeBad) break;
+            for(const [nx,ny] of cornerNeighbors(cx,cy)){ if(inBounds(nx,ny) && board[ny][nx]===(player+1)) cornerOK=true; }
+          }
+          if(edgeBad) continue;
+          if(!firstMove && !cornerOK) continue;
+          moves.push({pid,oid,x,y,cells});
+        }
+      }
+    });
+  }
+  return moves;
+}
+function cloneBoard(b){ return b.map(r=>r.slice()); }
+function applyMove(board, move, player){ const B=cloneBoard(board); for(const [cx,cy] of move.cells) B[cy][cx]=player+1; return B; }
+function scoreBoard(board){ let a=0,b=0; for(let y=0;y<SIZE;y++){ for(let x=0;x<SIZE;x++){ if(board[y][x]===1)a++; else if(board[y][x]===2)b++; } } return [a,b]; }
+
+  const boardEl = document.getElementById('board');
+  const slider = document.getElementById('slider');
+  const stepLabel = document.getElementById('stepLabel');
+  const actionEl = document.getElementById('action');
+  const sa = document.getElementById('sa');
+  const sb = document.getElementById('sb');
+  const invA = document.getElementById('invA');
+  const invB = document.getElementById('invB');
+
+  function coordKey(x,y){ return `${x},${y}`; }
+
+  function renderBoard(board, lastCells){
+    boardEl.innerHTML='';
+    const lastSet = new Set((lastCells||[]).map(([x,y])=>coordKey(x,y)));
+    for(let y=0;y<SIZE;y++){
+      for(let x=0;x<SIZE;x++){
+        const v = board[y][x];
+        const d = document.createElement('div');
+        const cls = ['cell'];
+        if(v===1) cls.push('p0');
+        if(v===2) cls.push('p1');
+        if(lastSet.has(coordKey(x,y))) cls.push('last');
+        d.className = cls.join(' ');
+        d.textContent = v===0 ? '' : (v===1 ? 'A' : 'B');
+        boardEl.appendChild(d);
+      }
+    }
+  }
+
+  function miniSVG(cells, used){
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const g = document.createElementNS(svgNS,'svg');
+    const scale = 20, pad = 8;
+    const nc = normalize(cells);
+    let minx=999,miny=999,maxx=-999,maxy=-999;
+    nc.forEach(([x,y])=>{ minx=Math.min(minx,x); miny=Math.min(miny,y); maxx=Math.max(maxx,x); maxy=Math.max(maxy,y); });
+    const w = (maxx-minx+1)*scale, h=(maxy-miny+1)*scale;
+    g.setAttribute('viewBox', `${minx*scale-pad} ${miny*scale-pad} ${w+2*pad} ${h+2*pad}`);
+    nc.forEach(([x,y])=>{
+      const r = document.createElementNS(svgNS,'rect');
+      r.setAttribute('x', x*scale);
+      r.setAttribute('y', y*scale);
+      r.setAttribute('width', scale);
+      r.setAttribute('height', scale);
+      r.setAttribute('fill', '#888');
+      r.setAttribute('stroke', '#222');
+      r.setAttribute('stroke-width', '1');
+      g.appendChild(r);
+    });
+    if(used) g.style.opacity = 0.25;
+    return g;
+  }
+
+  function renderInventory(usedA, usedB){
+    invA.innerHTML=''; invB.innerHTML='';
+    for(let pid=0; pid<PIECES.length; pid++){
+      const wrapA = document.createElement('div');
+      wrapA.className='mini'+(usedA.has(pid)?' used':'');
+      const labelA = document.createElement('div');
+      labelA.className='label';
+      labelA.textContent = `${pid}:${PIECES[pid].name}`;
+      wrapA.appendChild(labelA);
+      wrapA.appendChild(miniSVG(PIECES[pid].cells, usedA.has(pid)));
+      invA.appendChild(wrapA);
+
+      const wrapB = document.createElement('div');
+      wrapB.className='mini'+(usedB.has(pid)?' used':'');
+      const labelB = document.createElement('div');
+      labelB.className='label';
+      labelB.textContent = `${pid}:${PIECES[pid].name}`;
+      wrapB.appendChild(labelB);
+      wrapB.appendChild(miniSVG(PIECES[pid].cells, usedB.has(pid)));
+      invB.appendChild(wrapB);
+    }
+  }
+
+  let replay=null;
+  function computeUsage(upToIdx){
+    const usedA=new Set(), usedB=new Set();
+    for(let i=0;i<=upToIdx && i<replay.states.length;i++){
+      const s = replay.states[i];
+      if(typeof s.action==='object' && s.action){
+        const pid = s.action.piece_id|0;
+        if(s.turn===0) usedA.add(pid); else usedB.add(pid);
+      }
+    }
+    return [usedA, usedB];
+  }
+
+  function updateStep(idx){
+    if(!replay) return;
+    const s = replay.states[Math.max(0, Math.min(idx, replay.states.length-1))];
+    stepLabel.textContent = idx;
+    const lastCells = (typeof s.action==='object' && s.action && Array.isArray(s.action.cells)) ? s.action.cells : [];
+    renderBoard(s.board, lastCells);
+    sa.textContent = s.scores[0];
+    sb.textContent = s.scores[1];
+    if(typeof s.action==='string'){
+      actionEl.textContent = `Turn ${s.turn===0?'A':'B'}: PASS`;
+    }else{
+      const c = s.action.cells.map(([cx,cy])=>`(${cx},${cy})`).join(' ');
+      actionEl.textContent = `Turn ${s.turn===0?'A':'B'} played #${s.action.piece_id} ${PIECES[s.action.piece_id].name} @ (${s.action.x},${s.action.y}) covering ${c}`;
+    }
+    const [usedA, usedB] = computeUsage(idx);
+    renderInventory(usedA, usedB);
+  }
+
+  document.getElementById('fileInput').addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try{
+        replay = JSON.parse(ev.target.result);
+        slider.max = Math.max(0, replay.states.length-1);
+        slider.value = 0;
+        updateStep(0);
+      }catch(err){ alert('Invalid JSON'); }
+    };
+    reader.readAsText(file);
+  });
+
+  slider.addEventListener('input', ()=> updateStep(parseInt(slider.value,10)));
+
+  renderBoard(Array.from({length:14}, ()=>Array(14).fill(0)), []);
+  renderInventory(new Set(), new Set());
+  </script>
+</body>
+</html>

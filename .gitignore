@@ -1,0 +1,17 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# macOS
+.DS_Store
+
+# Server virtualenv (rebuilt by play.sh)
+.venv-server/
+
+# Training output — large and regenerated (checkpoints, replays, metrics)
+runs/
+runs_ppo/
+runs_az/
+
+# Local tooling config
+.claude/
