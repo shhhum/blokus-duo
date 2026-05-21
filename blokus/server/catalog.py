@@ -1,13 +1,17 @@
 """Opponent catalog — the curated, honestly-tiered list of selectable bots.
 
-The difficulty ``tier`` (1-5) reflects *measured* strength, not which algorithm
-produced a bot:
+The difficulty ``tier`` (1-5) reflects *measured* strength from a full
+round-robin tournament (see :mod:`blokus.evaluation.tournament`), not which
+algorithm produced a bot. By head-to-head Elo:
 
-* The heuristics and the Phase D search ladder are benchmarked directly by an
-  Elo round-robin: Random ‹ Greedy ‹ Apprentice ‹ Strategist ‹ Grandmaster.
-* The RL checkpoints are tiered from their training metrics. Phase A
-  (REINFORCE) beats Greedy and lands at tier 3; Phase B (PPO) and Phase C
-  (AlphaZero) lose to Greedy head-to-head, so they sit at tier 2.
+* tier 5 — Grandmaster (~1730)
+* tier 4 — Strategist (~1650)
+* tier 3 — Apprentice (~1590)
+* tier 2 — Greedy (~1570), REINFORCE (~1510)
+* tier 1 — Random, PPO, AlphaZero (all ~1310-1320)
+
+Each successive RL phase trained to a *weaker* bot, so AlphaZero (Phase C)
+sits down at Random's level while the alpha-beta search ladder holds the top.
 
 Only the strongest checkpoint of each RL phase is surfaced. Each entry is a
 plain dict: the browser UI renders it and the server dispatches on ``kind``.
@@ -122,9 +126,9 @@ def _phase_a(root: str) -> Optional[dict]:
         "id": "phaseA:" + run,
         "label": "REINFORCE · {:,} ep".format(eps),
         "group": "Neural net (RL)",
-        "tagline": "Phase A: a tiny policy net trained by REINFORCE. Beats "
-                   "Greedy, but plays on instinct with no lookahead.",
-        "tier": 3,
+        "tagline": "Phase A: a tiny policy net trained by REINFORCE. Roughly "
+                   "Greedy's level, and plays on instinct with no lookahead.",
+        "tier": 2,
         "speed": "instant",
         "kind": "phaseA",
         "path": path,
@@ -150,8 +154,8 @@ def _phase_b(root: str) -> Optional[dict]:
         "label": "PPO self-play",
         "group": "Neural net (RL)",
         "tagline": "Phase B: a policy-value net trained by self-play PPO. "
-                   "Still loses to Greedy head-to-head.",
-        "tier": 2,
+                   "Self-play stalled — it plays down near Random's level.",
+        "tier": 1,
         "speed": "fast",
         "kind": "phaseB",
         "path": path,
@@ -182,8 +186,8 @@ def _phase_c(root: str) -> Optional[dict]:
         "label": "AlphaZero 🧠 deep search",
         "group": "Neural net (RL)",
         "tagline": "Phase C: an AlphaZero net with full MCTS at inference. "
-                   "Cold-start training stalled — strong search, weak net.",
-        "tier": 2,
+                   "Cold-start self-play stalled — barely above Random.",
+        "tier": 1,
         "speed": "slow",
         "kind": "phaseC_mcts",
         "path": path,
