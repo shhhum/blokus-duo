@@ -104,15 +104,36 @@ knob you tune (depth, evaluation, randomness) rather than a training run that
 may never converge. That is the Phase D engine, and it holds the top three
 rungs of the table.
 
+### A learned evaluation (Phase D.2)
+
+One more experiment — give the search a *learned* evaluation in place of the
+hand-crafted one. A small network (an NNUE-style value head) was trained by
+supervised regression on ~116K self-play positions, each labelled with its
+game's final score margin — see `blokus/training/gen_selfplay.py`,
+`train_eval.py`, and `nn/eval_net.py`.
+
+It trained cleanly and is a competent evaluator: the resulting bot beats Greedy
+comfortably. But head-to-head against the hand-eval Grandmaster, at equal time,
+it lost **2–10**. The reason is inference cost — in pure Python a network eval
+is ~8× heavier per node than the hand-crafted board scan, so the search runs
+noticeably shallower, and the learned eval is not enough plies of depth better
+to pay for that. NNUE dominates top chess engines because they run it in
+*nanoseconds* with SIMD and incremental updates; without that, a learned eval
+cannot outrun a good hand-crafted one.
+
+The pipeline ships in the repo (`blokus/search/nnue.py` plus the trained
+weights) as a documented experiment. The hand-eval Grandmaster stays the
+strongest bot — for this game, at this scale, classical search wins again.
+
 ## Project layout
 
 ```
 blokus/
   core/        game engine — rules, board, state encoding
   agents/      playable bots (the choose() interface)
-  search/      alpha-beta and MCTS
-  nn/          policy and policy-value networks
-  training/    REINFORCE, PPO, and AlphaZero pipelines
+  search/      alpha-beta, MCTS, and the learned (NNUE) eval
+  nn/          policy, policy-value, and evaluation networks
+  training/    REINFORCE, PPO, AlphaZero, and NNUE pipelines
   evaluation/  benchmarks, Elo, tournament, metrics
   server/      the human-vs-AI web app (+ web/ UI)
 data/          a sample game record
@@ -129,6 +150,8 @@ which `play.sh` builds):
 python -m blokus.training.train        # Phase A · REINFORCE
 python -m blokus.training.train_ppo    # Phase B · PPO
 python -m blokus.training.train_az     # Phase C · AlphaZero
+python -m blokus.training.gen_selfplay # Phase D.2 · self-play data
+python -m blokus.training.train_eval   # Phase D.2 · train the NNUE eval
 
 python -m blokus.evaluation.tournament            # the full skill matrix
 python -m blokus.evaluation.eval_phase_d ladder   # Phase D ladder check
