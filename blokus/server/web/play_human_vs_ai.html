@@ -920,6 +920,10 @@ function updateSideChip(){
   dot.style.background=teal?'var(--a)':'var(--b)';
   dot.style.boxShadow=`0 0 10px ${teal?'var(--a-glow)':'var(--b-glow)'}`;
   $('sideTxt').textContent='You: '+(teal?'Teal':'Violet');
+  // The opponent avatar takes the AI's colour — the opposite of the human's.
+  const av=$('oppAv');
+  av.style.background='linear-gradient(150deg,'+(teal?'var(--b),var(--b-deep)':'var(--a),var(--a-deep)')+')';
+  av.style.boxShadow='0 8px 20px -8px '+(teal?'var(--b-glow)':'var(--a-glow)');
 }
 $('sideBtn').onclick=()=>{
   humanPlayer=1-humanPlayer; updateSideChip(); applyNames(); newGame();
