@@ -424,7 +424,7 @@
   <div class="scrim" id="rulesScrim"></div>
   <div class="sheetbox">
     <h2>How to play Blokus Duo</h2>
-    <div class="sub">14×14 board. Pick your colour from the header — <b style="color:var(--a)">teal</b> moves first, <b style="color:var(--b)">violet</b> moves second.</div>
+    <div class="sub">14×14 board. Pick your colour and starting corner from the header — you always move first.</div>
     <div class="sheetscroll" style="font-size:13.5px;color:var(--muted);line-height:1.8;padding:0 26px 26px">
       • Your <b>first piece</b> must cover your glowing start square (the diamond in your colour).<br>
       • Every later piece must touch one of your pieces <b>corner-to-corner</b> — never edge-to-edge.<br>
@@ -894,11 +894,11 @@ function showThink(on){
 
 /* ---------- lifecycle ---------- */
 function newGame(){
-  board=freshBoard();turn=0;remaining={0:new Set([...Array(21).keys()]),1:new Set([...Array(21).keys()])};
+  // The human always opens the game — turn starts on the human's side.
+  board=freshBoard();turn=humanPlayer;remaining={0:new Set([...Array(21).keys()]),1:new Set([...Array(21).keys()])};
   sel=null;oidx=0;busy=false;over=false;lastCells=[];dispA=0;dispB=0;
   $('modal').classList.remove('show');$('scoreA').textContent='0';$('scoreB').textContent='0';
   buildBoard();renderBoard();renderTrays();renderScore();updateStage();setTurn();
-  if(turn!==humanPlayer&&curModel) setTimeout(aiMove,500);
 }
 addEventListener('keydown',e=>{
   if($('sheet').classList.contains('show')||$('rules').classList.contains('show')){
@@ -919,12 +919,13 @@ function updateSideChip(){
   const teal=humanPlayer===0, dot=$('sideDot');
   dot.style.background=teal?'var(--a)':'var(--b)';
   dot.style.boxShadow=`0 0 10px ${teal?'var(--a-glow)':'var(--b-glow)'}`;
-  $('sideTxt').textContent='You: '+(teal?'Teal · 1st':'Violet · 2nd');
+  $('sideTxt').textContent='You: '+(teal?'Teal':'Violet');
 }
 $('sideBtn').onclick=()=>{
   humanPlayer=1-humanPlayer; updateSideChip(); applyNames(); newGame();
-  toast(humanPlayer===0?'You play teal — you move first'
-                       :'You play violet — the AI moves first');
+  toast('You play '+(humanPlayer===0?'teal, from the top-left corner'
+                                    :'violet, from the bottom-right corner')
+        +' — you open the game');
 };
 $('moAgain').onclick=newGame;
 $('moOpp').onclick=()=>{$('modal').classList.remove('show');openSheet();};
