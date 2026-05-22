@@ -56,8 +56,8 @@ class MCTSBot:
         return root.legal_moves[int(np.argmax(root.N))]
 
 
-_SHORT = {"random": "Random", "greedy": "Greedy", "phaseA": "REINFORCE",
-          "phaseB": "PPO", "phaseC_mcts": "AlphaZero"}
+_SHORT = {"random": "Random", "greedy": "Greedy", "mobility": "Mobility",
+          "phaseA": "REINFORCE", "phaseB": "PPO", "phaseC_mcts": "AlphaZero"}
 
 
 def load_bots(sims: int) -> List[Bot]:

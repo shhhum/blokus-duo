@@ -4,14 +4,15 @@ The difficulty ``tier`` (1-5) reflects *measured* strength from a full
 round-robin tournament (see :mod:`blokus.evaluation.tournament`), not which
 algorithm produced a bot. By head-to-head Elo:
 
-* tier 5 — Grandmaster (~1730)
-* tier 4 — Strategist (~1650)
-* tier 3 — Apprentice (~1590)
-* tier 2 — Greedy (~1570), REINFORCE (~1510)
-* tier 1 — Random, PPO, AlphaZero (all ~1310-1320)
+* tier 5 — Grandmaster (~1850)
+* tier 4 — Mobility Greedy (~1660), Strategist (~1620)
+* tier 3 — Apprentice (~1610)
+* tier 2 — Greedy (~1520), REINFORCE (~1510)
+* tier 1 — PPO (~1310), Random (~1320), AlphaZero (~1100)
 
 Each successive RL phase trained to a *weaker* bot, so AlphaZero (Phase C)
-sits down at Random's level while the alpha-beta search ladder holds the top.
+sits at the bottom of the field — below Random — while the alpha-beta search
+ladder holds the top.
 
 Only the strongest checkpoint of each RL phase is surfaced. Each entry is a
 plain dict: the browser UI renders it and the server dispatches on ``kind``.
@@ -57,6 +58,16 @@ _HEURISTICS: List[dict] = [
         "tier": 2,
         "speed": "instant",
         "kind": "greedy",
+    },
+    {
+        "id": "heuristic:mobility",
+        "label": "Mobility Greedy",
+        "group": "Heuristic",
+        "tagline": "Greedy, but plays for space — grabs the biggest piece "
+                   "while maximising its own room and denying yours.",
+        "tier": 4,
+        "speed": "instant",
+        "kind": "mobility",
     },
 ]
 
