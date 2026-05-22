@@ -120,6 +120,9 @@ def _build_bot(entry: dict):
     if kind == "greedy":
         from blokus.agents.greedy_bot import GreedyLargestBot
         return ("bot", GreedyLargestBot(seed=int(time.time()) % 100000))
+    if kind == "mobility":
+        from blokus.agents.mobility_greedy_bot import MobilityGreedyBot
+        return ("bot", MobilityGreedyBot(seed=int(time.time()) % 100000))
 
     if kind == "search":
         from blokus.agents.alphabeta_bot import AlphaBetaBot

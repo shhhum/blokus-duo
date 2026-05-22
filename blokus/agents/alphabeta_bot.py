@@ -21,8 +21,8 @@ from blokus.core.env_fast import BlokusDuoEnvFast
 # freely; no retraining is involved.
 PRESETS: Dict[str, Dict[str, Any]] = {
     # 2-ply search with the full eval and a whisper of softmax randomness.
-    # Depth alone (2 vs Strategist's 3) is the strength gap — a good eval
-    # makes even a shallow search comfortably beat the greedy heuristic.
+    # Depth (2 vs Strategist's 3) sets it below Strategist; the softmax
+    # temperature adds wobble, keeping it a beatable mid-tier rung.
     "apprentice": {
         "depth": 2,
         "top_k": 16,
