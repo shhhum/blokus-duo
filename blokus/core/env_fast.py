@@ -95,7 +95,8 @@ class BlokusDuoEnvFast:
         self.size = self.SIZE
         self.board: List[List[int]] = [[0] * self.size for _ in range(self.size)]
         self.turn = 0
-        self.start_squares = {0: (5, 5), 1: (self.size - 1 - 5, self.size - 1 - 5)}
+        # Start squares sit 4 cells in from each corner (official Blokus Duo).
+        self.start_squares = {0: (4, 4), 1: (self.size - 1 - 4, self.size - 1 - 4)}
         self.piece_library = PIECE_LIBRARY
         self.remaining = {
             0: set(range(len(self.piece_library))),

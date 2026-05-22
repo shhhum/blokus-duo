@@ -316,6 +316,7 @@
       <div class="chip" id="srv"><span class="dot" id="srvdot"></span><span id="srvtxt">connecting…</span></div>
       <div class="chip" id="soundBtn"><span id="soundIcon">🔊</span><span>Sound</span></div>
       <div class="chip" id="rulesBtn">📖 Rules</div>
+      <div class="chip" id="sideBtn"><span class="dot" id="sideDot"></span><span id="sideTxt">You: Teal</span></div>
       <div class="chip" id="newBtn">↺ New game</div>
     </div>
   </header>
@@ -353,7 +354,7 @@
 
       <div class="card pad">
         <div class="scorehead">
-          <div class="sc A"><span class="nm">You</span><span class="vl" id="scoreA">0</span></div>
+          <div class="sc A"><span class="nm" id="aName">You</span><span class="vl" id="scoreA">0</span></div>
           <div class="sc B r"><span class="nm" id="bName">AI</span><span class="vl" id="scoreB">0</span></div>
         </div>
         <div class="bar"><i class="fa" id="barA" style="width:50%"></i><i class="gap"></i><i class="fb" id="barB" style="width:50%"></i></div>
@@ -423,9 +424,9 @@
   <div class="scrim" id="rulesScrim"></div>
   <div class="sheetbox">
     <h2>How to play Blokus Duo</h2>
-    <div class="sub">14×14 board. You are <b style="color:var(--a)">teal</b>, the AI is <b style="color:var(--b)">violet</b>.</div>
+    <div class="sub">14×14 board. Pick your colour from the header — <b style="color:var(--a)">teal</b> moves first, <b style="color:var(--b)">violet</b> moves second.</div>
     <div class="sheetscroll" style="font-size:13.5px;color:var(--muted);line-height:1.8;padding:0 26px 26px">
-      • Your <b>first piece</b> must cover your glowing start square (the teal diamond).<br>
+      • Your <b>first piece</b> must cover your glowing start square (the diamond in your colour).<br>
       • Every later piece must touch one of your pieces <b>corner-to-corner</b> — never edge-to-edge.<br>
       • Each of the 21 pieces is used <b>once</b>. Pick a piece, <b>Rotate / Flip</b> it, then click the board.<br>
       • No legal move? You automatically <b>pass</b>. The game ends when neither side can move.<br>
@@ -472,7 +473,7 @@ const PIECES=[
  {name:"X",cells:[[1,0],[0,1],[1,1],[2,1],[1,2]]},{name:"Y",cells:[[0,0],[1,0],[2,0],[3,0],[1,1]]},
  {name:"Z",cells:[[2,0],[0,1],[1,1],[2,1],[0,2]]},
 ];
-const SIZE=14, START={0:[5,5],1:[8,8]};
+const SIZE=14, START={0:[4,4],1:[9,9]};
 const norm=c=>{const mx=Math.min(...c.map(p=>p[0])),my=Math.min(...c.map(p=>p[1]));
   return c.map(([x,y])=>[x-mx,y-my]).sort((a,b)=>a[1]-b[1]||a[0]-b[0]);};
 const rot=c=>c.map(([x,y])=>[-y,x]);
@@ -487,7 +488,7 @@ const CN=(x,y)=>[[x-1,y-1],[x+1,y-1],[x-1,y+1],[x+1,y+1]];
 
 let board,turn,remaining,sel=null,oidx=0,busy=false,over=false,lastCells=[],showSpots=false;
 let models=[],curModel=null,sims=64,sound=true,ac=null,serverOK=false;
-let hoverCell=null;
+let hoverCell=null, humanPlayer=0;   // 0 = teal/first, 1 = violet/second
 
 function freshBoard(){return Array.from({length:SIZE},()=>Array(SIZE).fill(0));}
 
@@ -515,19 +516,19 @@ function previewAt(x,y){
   if(sel===null) return null;
   const sh=ORI[sel][oidx], cells=sh.map(([cx,cy])=>[cx+x,cy+y]);
   if(cells.some(([cx,cy])=>!inB(cx,cy)||board[cy][cx]!==0)) return {cells:sh.map(([cx,cy])=>[cx+x,cy+y]),ok:false};
-  const first=remaining[0].size===21, st=START[0];
+  const first=remaining[humanPlayer].size===21, st=START[humanPlayer], own=humanPlayer+1;
   if(first&&!cells.some(([cx,cy])=>cx===st[0]&&cy===st[1])) return {cells,ok:false};
   let bad=false,ok=false;
   for(const [cx,cy] of cells){
-    for(const [nx,ny] of EN(cx,cy)) if(inB(nx,ny)&&board[ny][nx]===1){bad=true;break;}
+    for(const [nx,ny] of EN(cx,cy)) if(inB(nx,ny)&&board[ny][nx]===own){bad=true;break;}
     if(bad) break;
-    for(const [nx,ny] of CN(cx,cy)) if(inB(nx,ny)&&board[ny][nx]===1) ok=true;
+    for(const [nx,ny] of CN(cx,cy)) if(inB(nx,ny)&&board[ny][nx]===own) ok=true;
   }
   if(bad||(!first&&!ok)) return {cells,ok:false};
   return {cells,ok:true};
 }
 function anySpotFor(pid){
-  const first=remaining[0].size===21, st=START[0];
+  const first=remaining[humanPlayer].size===21, st=START[humanPlayer], own=humanPlayer+1;
   for(let o=0;o<ORI[pid].length;o++){const sh=ORI[pid][o];
     const mX=Math.max(...sh.map(p=>p[0])),mY=Math.max(...sh.map(p=>p[1]));
     for(let x=0;x<=SIZE-1-mX;x++) for(let y=0;y<=SIZE-1-mY;y++){
@@ -536,9 +537,9 @@ function anySpotFor(pid){
       if(first&&!cells.some(([cx,cy])=>cx===st[0]&&cy===st[1])) continue;
       let bad=false,ok=false;
       for(const [cx,cy] of cells){
-        for(const [nx,ny] of EN(cx,cy)) if(inB(nx,ny)&&board[ny][nx]===1){bad=true;break;}
+        for(const [nx,ny] of EN(cx,cy)) if(inB(nx,ny)&&board[ny][nx]===own){bad=true;break;}
         if(bad) break;
-        for(const [nx,ny] of CN(cx,cy)) if(inB(nx,ny)&&board[ny][nx]===1) ok=true;
+        for(const [nx,ny] of CN(cx,cy)) if(inB(nx,ny)&&board[ny][nx]===own) ok=true;
       }
       if(bad||(!first&&!ok)) continue;
       return true;
@@ -549,7 +550,7 @@ function anySpotFor(pid){
 function spotCells(){           // anchor cells where the selected piece can legally land
   if(sel===null) return [];
   const s=new Set();
-  const first=remaining[0].size===21, st=START[0];
+  const first=remaining[humanPlayer].size===21, st=START[humanPlayer], own=humanPlayer+1;
   for(let o=0;o<ORI[sel].length;o++){const sh=ORI[sel][o];
     const mX=Math.max(...sh.map(p=>p[0])),mY=Math.max(...sh.map(p=>p[1]));
     for(let x=0;x<=SIZE-1-mX;x++) for(let y=0;y<=SIZE-1-mY;y++){
@@ -558,9 +559,9 @@ function spotCells(){           // anchor cells where the selected piece can leg
       if(first&&!cells.some(([cx,cy])=>cx===st[0]&&cy===st[1])) continue;
       let bad=false,ok=false;
       for(const [cx,cy] of cells){
-        for(const [nx,ny] of EN(cx,cy)) if(inB(nx,ny)&&board[ny][nx]===1){bad=true;break;}
+        for(const [nx,ny] of EN(cx,cy)) if(inB(nx,ny)&&board[ny][nx]===own){bad=true;break;}
         if(bad) break;
-        for(const [nx,ny] of CN(cx,cy)) if(inB(nx,ny)&&board[ny][nx]===1) ok=true;
+        for(const [nx,ny] of CN(cx,cy)) if(inB(nx,ny)&&board[ny][nx]===own) ok=true;
       }
       if(bad||(!first&&!ok)) continue;
       s.add(cells[0][1]*SIZE+cells[0][0]);
@@ -577,6 +578,8 @@ function buildBoard(){
   document.documentElement.style.setProperty('--cs',cs+'px');
   boardEl.style.gridTemplateColumns=`repeat(${SIZE},var(--cs))`;
   boardEl.style.gridAutoRows='var(--cs)';
+  boardEl.style.setProperty('--gc',humanPlayer===0?'rgba(45,212,191,.34)':'rgba(192,132,252,.34)');
+  boardEl.style.setProperty('--gb',humanPlayer===0?'var(--a)':'var(--b)');
   boardEl.innerHTML='';
   for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){
     const d=document.createElement('div');
@@ -609,7 +612,7 @@ function renderBoard(){
 function clearOverlay(){boardEl.querySelectorAll('.ghost,.spot').forEach(n=>n.remove());}
 function paintGhost(){
   clearOverlay();
-  if(over||busy||turn!==0) return;
+  if(over||busy||turn!==humanPlayer) return;
   const cells=boardEl.children;
   if(showSpots&&sel!==null){
     for(const [x,y] of spotCells()){const s=document.createElement('div');s.className='spot';
@@ -635,31 +638,30 @@ function svgFor(coords,color){
 }
 const PCOL={a:'#2dd4bf',b:'#c084fc'};
 function renderTrays(){
-  for(const [who,tray,plr,col] of [[ 'A',$('trayA'),0,'a'],['B',$('trayB'),1,'b']]){
+  const ai=1-humanPlayer;
+  for(const [tray,plr] of [[$('trayA'),humanPlayer],[$('trayB'),ai]]){
+    const col=plr===0?'a':'b', mine=plr===humanPlayer;
     tray.innerHTML='';
     for(let pid=0;pid<PIECES.length;pid++){
       const used=!remaining[plr].has(pid);
       const el=document.createElement('div');el.className='pc'+(used?' used':'');
       el.innerHTML=`<span class="nm">${PIECES[pid].name}</span>`+svgFor(PIECES[pid].cells,used?'#555':PCOL[col]);
-      if(plr===0){
-        if(used) el.classList.add('used');
-        else{
-          if(!anySpotFor(pid)&&remaining[0].size<21) el.classList.add('dead');
-          if(sel===pid) el.classList.add('sel');
-          el.onclick=()=>selectPiece(pid);
-        }
+      if(mine&&!used){
+        if(!anySpotFor(pid)&&remaining[humanPlayer].size<21) el.classList.add('dead');
+        if(sel===pid) el.classList.add('sel');
+        el.onclick=()=>selectPiece(pid);
       }
       tray.appendChild(el);
     }
   }
   const szs=[1,2,3,3,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5,5];
-  const sumA=[...remaining[0]].reduce((s,p)=>s+szs[p],0);
-  const sumB=[...remaining[1]].reduce((s,p)=>s+szs[p],0);
-  $('ctA').textContent=`${remaining[0].size} left · ${sumA} sq`;
-  $('ctB').textContent=`${remaining[1].size} left · ${sumB} sq`;
+  const sumH=[...remaining[humanPlayer]].reduce((s,p)=>s+szs[p],0);
+  const sumA=[...remaining[ai]].reduce((s,p)=>s+szs[p],0);
+  $('ctA').textContent=`${remaining[humanPlayer].size} left · ${sumH} sq`;
+  $('ctB').textContent=`${remaining[ai].size} left · ${sumA} sq`;
 }
 function selectPiece(pid){
-  if(turn!==0||over||busy) return;
+  if(turn!==humanPlayer||over||busy) return;
   if(sel===pid){ oidx=(oidx+1)%ORI[pid].length; } else { sel=pid; oidx=0; }
   renderTrays(); updateStage(); paintGhost(); blip(440,.02,'sine');
 }
@@ -667,7 +669,7 @@ function updateStage(){
   const st=$('stage');
   if(sel===null){st.classList.remove('show');return;}
   st.classList.add('show');
-  $('stageBox').innerHTML=svgFor(ORI[sel][oidx],PCOL.a);
+  $('stageBox').innerHTML=svgFor(ORI[sel][oidx],PCOL[humanPlayer===0?'a':'b']);
   $('stagePn').textContent=PIECES[sel].name+' piece';
   $('stagePd').textContent=`Orientation ${oidx+1} / ${ORI[sel].length} — hover the board to place`;
 }
@@ -680,8 +682,9 @@ function flip(){ if(sel===null)return; const want=norm(refl(ORI[sel][oidx]));
 function setTurn(){
   const t=$('turn');
   if(over){t.className='turn';return;}
-  if(turn===0){t.className='turn you';$('whoTxt').textContent='Your move';}
-  else{t.className='turn ai';$('whoTxt').textContent=(curModel?curModel.label:'AI')+' is moving';}
+  t.className='turn '+(turn===0?'you':'ai');
+  $('whoTxt').textContent = turn===humanPlayer ? 'Your move'
+    : (curModel?curModel.label:'AI')+' is moving';
 }
 let dispA=0,dispB=0;
 function score(){let a=0,b=0;for(const r of board)for(const v of r){if(v===1)a++;else if(v===2)b++;}return[a,b];}
@@ -693,7 +696,7 @@ function renderScore(){
   if(a!==dispA){tween($('scoreA'),dispA,a);dispA=a;}
   if(b!==dispB){tween($('scoreB'),dispB,b);dispB=b;}
   const tot=a+b||1;$('barA').style.width=(a/tot*100)+'%';$('barB').style.width=(b/tot*100)+'%';
-  const lead=a-b;
+  const lead=(humanPlayer===0?a-b:b-a);
   $('lead').textContent = over?'' :
     lead>0?`You lead by ${lead}`:lead<0?`${curModel?curModel.label:'AI'} leads by ${-lead}`:
     (a+b===0?'Place your first piece on the glowing square':'Dead even');
@@ -701,24 +704,25 @@ function renderScore(){
 
 /* ---------- placing ---------- */
 function tryPlace(x,y){
-  if(turn!==0||over||busy||sel===null) return;
+  if(turn!==humanPlayer||over||busy||sel===null) return;
   const pv=previewAt(x,y); if(!pv||!pv.ok){ if(pv){shake();blip(150,.05,'square');} return; }
-  for(const [cx,cy] of pv.cells) board[cy][cx]=1;
-  remaining[0].delete(sel); lastCells=pv.cells.slice();
+  for(const [cx,cy] of pv.cells) board[cy][cx]=humanPlayer+1;
+  remaining[humanPlayer].delete(sel); lastCells=pv.cells.slice();
   thock(); ripple(pv.cells);
   sel=null; updateStage(); renderBoard(); renderTrays(); renderScore();
-  turn=1; setTurn();
+  turn=1-humanPlayer; setTurn();
   setTimeout(aiMove,260);
 }
-function humanCanMove(){return legalMovesFor(0);}
-function aiCanMove(){return legalMovesFor(1);}
+function humanCanMove(){return legalMovesFor(humanPlayer);}
+function aiCanMove(){return legalMovesFor(1-humanPlayer);}
 
 async function aiMove(){
   if(over) return;
+  const ai=1-humanPlayer;
   if(!aiCanMove()){
     if(!humanCanMove()){return endGame();}
     toast(`${curModel.label} has no move — it passes`);
-    turn=0;setTurn();renderScore();
+    turn=humanPlayer;setTurn();renderScore();
     if(!humanCanMove()){ toast('You have no move either'); return endGame(); }
     return;
   }
@@ -727,7 +731,7 @@ async function aiMove(){
   try{
     const res=await fetch('/api/ai-move',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({board,remaining:{0:[...remaining[0]],1:[...remaining[1]]},
-        turn:1,step_count:42-remaining[0].size-remaining[1].size,
+        turn:ai,step_count:42-remaining[0].size-remaining[1].size,
         model_id:curModel.id, sims})});
     if(!res.ok){throw new Error((await res.json()).error||res.statusText);}
     const data=await res.json();
@@ -736,25 +740,25 @@ async function aiMove(){
     showThink(false); busy=false;
     if(data.pass||!data.move){
       toast(`${curModel.label} has no move — it passes`);
-      turn=0;setTurn();
+      turn=humanPlayer;setTurn();
       if(!humanCanMove()&&!aiCanMove()) return endGame();
       return;
     }
     const m=data.move;
-    for(const [cx,cy] of m.cells) board[cy][cx]=2;
-    remaining[1].delete(m.pid); lastCells=m.cells.slice();
+    for(const [cx,cy] of m.cells) board[cy][cx]=ai+1;
+    remaining[ai].delete(m.pid); lastCells=m.cells.slice();
     thock(.8); renderBoard(); renderTrays(); renderScore();
     let note=`${curModel.label} played ${PIECES[m.pid]?PIECES[m.pid].name:''}`;
     if(typeof data.value==='number') note+=` · eval ${data.value>0?'+':''}${data.value.toFixed(2)}`;
     if(data.elapsed_ms>800) note+=` · ${(data.elapsed_ms/1000).toFixed(1)}s`;
     toast(note);
-    turn=0; setTurn();
+    turn=humanPlayer; setTurn();
     if(!humanCanMove()){
       if(!aiCanMove()) return endGame();
-      toast('You have no move — you pass'); turn=1; setTurn(); return setTimeout(aiMove,500);
+      toast('You have no move — you pass'); turn=ai; setTurn(); return setTimeout(aiMove,500);
     }
   }catch(err){
-    showThink(false); busy=false; turn=0; setTurn();
+    showThink(false); busy=false; turn=humanPlayer; setTurn();
     checkServer();
     toast('⚠️ '+err.message);
   }
@@ -762,12 +766,13 @@ async function aiMove(){
 
 function endGame(){
   over=true; setTurn(); paintGhost();
-  const [a,b]=score(); const youWin=a>b, tie=a===b;
+  const [a,b]=score(); const mine=humanPlayer===0?a:b, theirs=humanPlayer===0?b:a;
+  const youWin=mine>theirs, tie=mine===theirs;
   $('crown').textContent=tie?'🤝':youWin?'🏆':'🤖';
   $('moTitle').textContent=tie?'A perfect draw':youWin?'You win!':`${curModel.label} wins`;
   $('moSub').textContent=tie?'Neither side could break through.':
-    youWin?`You beat ${curModel.label} by ${a-b}.`:`${curModel.label} edged you by ${b-a}. Rematch?`;
-  $('foA').textContent=a;$('foB').textContent=b;$('foBn').textContent=curModel.label;
+    youWin?`You beat ${curModel.label} by ${mine-theirs}.`:`${curModel.label} edged you by ${theirs-mine}. Rematch?`;
+  $('foA').textContent=mine;$('foB').textContent=theirs;$('foBn').textContent=curModel.label;
   $('modal').classList.add('show');
   if(youWin) confetti();
   win();
@@ -797,6 +802,11 @@ function renderModels(){
     }
   }
 }
+function applyNames(){
+  const ai=curModel?curModel.label:'AI';
+  $('aName').textContent=humanPlayer===0?'You':ai;
+  $('bName').textContent=humanPlayer===0?ai:'You';
+}
 function pickModel(id){
   curModel=models.find(m=>m.id===id)||models[0];
   localStorage.setItem('blokus_model',curModel.id);
@@ -804,8 +814,8 @@ function pickModel(id){
   $('oppGroup').textContent=curModel.group;
   $('oppAv').textContent=strengthAvatar(curModel);
   $('oppPips').innerHTML=pips(curModel.tier);
-  $('bName').textContent=curModel.label;
-  $('bSecName').innerHTML=`${strengthAvatar(curModel)} ${curModel.label} pieces <span class="ct" id="ctB">${remaining?remaining[1].size:21} left</span>`;
+  applyNames();
+  $('bSecName').innerHTML=`${strengthAvatar(curModel)} ${curModel.label} pieces <span class="ct" id="ctB">${remaining?remaining[1-humanPlayer].size:21} left</span>`;
   $('simRow').classList.toggle('show',!!curModel.supportsSims);
   if(curModel.supportsSims){sims=curModel.defaultSims||64;$('simRange').value=sims;updateSim();}
   setTurn();renderScore();renderTrays();
@@ -888,6 +898,7 @@ function newGame(){
   sel=null;oidx=0;busy=false;over=false;lastCells=[];dispA=0;dispB=0;
   $('modal').classList.remove('show');$('scoreA').textContent='0';$('scoreB').textContent='0';
   buildBoard();renderBoard();renderTrays();renderScore();updateStage();setTurn();
+  if(turn!==humanPlayer&&curModel) setTimeout(aiMove,500);
 }
 addEventListener('keydown',e=>{
   if($('sheet').classList.contains('show')||$('rules').classList.contains('show')){
@@ -904,6 +915,17 @@ $('rulesBtn').onclick=()=>$('rules').classList.add('show');
 $('rulesScrim').onclick=()=>$('rules').classList.remove('show');
 $('rotBtn').onclick=rotate;$('flipBtn').onclick=flip;
 $('newBtn').onclick=newGame;
+function updateSideChip(){
+  const teal=humanPlayer===0, dot=$('sideDot');
+  dot.style.background=teal?'var(--a)':'var(--b)';
+  dot.style.boxShadow=`0 0 10px ${teal?'var(--a-glow)':'var(--b-glow)'}`;
+  $('sideTxt').textContent='You: '+(teal?'Teal · 1st':'Violet · 2nd');
+}
+$('sideBtn').onclick=()=>{
+  humanPlayer=1-humanPlayer; updateSideChip(); applyNames(); newGame();
+  toast(humanPlayer===0?'You play teal — you move first'
+                       :'You play violet — the AI moves first');
+};
 $('moAgain').onclick=newGame;
 $('moOpp').onclick=()=>{$('modal').classList.remove('show');openSheet();};
 $('simRange').oninput=updateSim;
@@ -913,6 +935,7 @@ $('cmd').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText('./play
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{buildBoard();renderBoard();},150);});
 
 (async function init(){
+  updateSideChip();
   newGame();
   await checkServer();
   await loadModels();
